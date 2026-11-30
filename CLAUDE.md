@@ -40,9 +40,9 @@ Theme editor:
 
 ```bash
 cd theme-editor
-pnpm install
-pnpm dev       # vite
-pnpm build     # tsc && vite build
+bun install
+bun run dev       # vite
+bun run build     # tsc && vite build
 ```
 
 `.github/workflows/deploy-pages.yml` publishes it to https://yusufaf.github.io/mjolnir/.

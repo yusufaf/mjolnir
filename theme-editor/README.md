@@ -8,10 +8,12 @@ Pick colors per UI target → get copy-paste **Control styles** config, a sharea
 
 ## Dev
 
+Needs [Bun](https://bun.com) and Node 20+. Bun installs packages and runs scripts; Node runs tsc and Vite.
+
 ```bash
-npm install
-npm run dev      # local dev server
-npm run build    # type-check + production build to dist/
+bun install
+bun run dev      # local dev server
+bun run build    # type-check + production build to dist/
 ```
 
 ## Structure

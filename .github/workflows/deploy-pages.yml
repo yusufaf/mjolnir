@@ -6,40 +6,67 @@ on:
     paths:
       - "theme-editor/**"
       - ".github/workflows/deploy-pages.yml"
+  # PRs run the build only, so a broken build shows up before merge.
+  pull_request:
+    paths:
+      - "theme-editor/**"
+      - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Allow one concurrent deployment; don't cancel an in-progress one mid-publish.
+# PR builds get their own group: a queued run replaces the pending one in its
+# group, so sharing it would let a PR cancel a waiting deploy from main.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
     defaults:
       run:
         working-directory: theme-editor
     steps:
       - uses: actions/checkout@v4
+      # Node still runs tsc and Vite (their bins have a node shebang); Bun is
+      # only the package manager and script runner.
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: theme-editor/package-lock.json
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # Reads the pinned version from theme-editor/package.json#packageManager.
+      # The path is relative to the repo root; a wrong one silently installs
+      # the latest Bun instead of failing.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: theme-editor/package.json
+      # --frozen-lockfile alone passes when bun.lock is missing (it installs
+      # unlocked) and misses some kinds of drift, so check both first.
+      - name: Check bun.lock is committed and current
+        run: |
+          test -f bun.lock
+          bun install --lockfile-only
+          test -z "$(git status --porcelain)" || { git status --short; exit 1; }
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: theme-editor/dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
