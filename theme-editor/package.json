@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Visual theme editor for the Mjolnir Xbox App Styler Windhawk mod",
+  "packageManager": "bun@1.4.5",
+  "trustedDependencies": [],
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
